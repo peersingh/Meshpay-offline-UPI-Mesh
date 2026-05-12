@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>MeshPay — Offline UPI Demo</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #0d1117; color: #e6edf3; min-height: 100vh;
+        }
+
+        /* ── Header ── */
+        .header {
+            background: #161b22; border-bottom: 1px solid #30363d;
+            padding: 14px 24px; display: flex; align-items: center;
+            justify-content: space-between; position: sticky; top: 0; z-index: 10;
+        }
+        .header-title {
+            display: flex; align-items: center; gap: 10px;
+            font-size: 18px; font-weight: 700; color: #f0f6fc;
+        }
+        .header-subtitle {
+            font-size: 12px; color: #8b949e; font-weight: 400; margin-top: 2px;
+        }
+        .last-updated { font-size: 11px; color: #6e7681; }
+
+        /* ── Layout ── */
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px 24px; }
+
+        .grid { display: grid; gap: 16px; }
+        .grid-2 { grid-template-columns: 1fr 1fr; }
+
+        /* ── Cards ── */
+        .card {
+            background: #161b22; border: 1px solid #30363d;
+            border-radius: 10px; padding: 18px;
+        }
+        .card-title {
+            font-size: 13px; font-weight: 700; color: #8b949e;
+            text-transform: uppercase; letter-spacing: 0.05em;
+            margin-bottom: 14px; display: flex; align-items: center; gap: 6px;
+        }
+
+        /* ── Demo controls ── */
+        .controls {
+            background: #161b22; border: 1px solid #30363d;
+            border-radius: 10px; padding: 18px; margin-bottom: 18px;
+        }
+        .controls-title {
+            font-size: 14px; font-weight: 700; color: #f0f6fc; margin-bottom: 16px;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .step {
+            display: flex; align-items: center; gap: 12px;
+            padding: 10px 0; border-bottom: 1px solid #21262d;
+        }
+        .step:last-of-type { border-bottom: none; padding-bottom: 0; }
+        .step-num {
+            min-width: 26px; height: 26px; background: #1f6feb;
+            color: white; border-radius: 50%; display: flex; align-items: center;
+            justify-content: center; font-size: 12px; font-weight: 700;
+        }
+        .step-content { flex: 1; }
+        .step-label { font-size: 13px; font-weight: 600; color: #e6edf3; margin-bottom: 6px; }
+        .step-desc { font-size: 12px; color: #8b949e; }
+        .step-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+        /* ── Buttons ── */
+        button {
+            border: none; border-radius: 6px; cursor: pointer;
+            font-size: 13px; font-weight: 600; padding: 7px 14px;
+            transition: opacity 0.15s, transform 0.1s;
+        }
+        button:hover { opacity: 0.85; }
+        button:active { transform: scale(0.97); }
+        .btn-green  { background: #238636; color: white; }
+        .btn-blue   { background: #1f6feb; color: white; }
+        .btn-red    { background: #da3633; color: white; }
+
+        /* ── Inputs ── */
+        input, select {
+            background: #0d1117; color: #e6edf3; border: 1px solid #30363d;
+            border-radius: 6px; padding: 6px 10px; font-size: 13px;
+            outline: none; transition: border-color 0.15s;
+        }
+        input:focus, select:focus { border-color: #1f6feb; }
+
+        /* ── Device cards ── */
+        .device {
+            border: 1px solid #30363d; border-radius: 8px; padding: 10px 12px;
+            margin-bottom: 8px; background: #0d1117;
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .device:last-child { margin-bottom: 0; }
+        .device.bridge { border-color: #2ea043; background: #071d10; }
+        .device-left { display: flex; align-items: center; gap: 8px; }
+        .device-dot {
+            width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+        }
+        .dot-online { background: #2ea043; box-shadow: 0 0 5px #2ea043; }
+        .dot-offline { background: #6e7681; }
+        .device-name { font-size: 13px; font-weight: 600; }
+        .device-packets {
+            font-size: 11px; color: #8b949e; margin-top: 2px;
+        }
+        .device-right { text-align: right; }
+        .packet-id {
+            font-family: 'Consolas', 'Monaco', monospace; font-size: 10px;
+            background: #21262d; padding: 2px 5px; border-radius: 3px;
+            display: inline-block; margin: 1px; color: #79c0ff;
+        }
+        .badge {
+            display: inline-block; font-size: 10px; padding: 2px 8px;
+            border-radius: 10px; font-weight: 700;
+        }
+        .badge-online { background: #1a4d2e; color: #56d364; border: 1px solid #2ea04340; }
+        .badge-offline { background: #21262d; color: #8b949e; border: 1px solid #30363d; }
+
+        /* ── Tables ── */
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th {
+            text-align: left; padding: 8px 10px;
+            color: #8b949e; font-size: 11px; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.05em;
+            border-bottom: 1px solid #30363d;
+        }
+        td { padding: 10px; border-bottom: 1px solid #21262d; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: rgba(255,255,255,0.02); }
+
+        .balance { font-family: 'Consolas', monospace; color: #56d364; font-weight: 700; }
+        .vpa     { font-family: 'Consolas', monospace; font-size: 12px; color: #79c0ff; }
+
+        /* ── Status badges ── */
+        .status {
+            display: inline-block; padding: 2px 8px; border-radius: 10px;
+            font-size: 11px; font-weight: 700; text-transform: uppercase;
+        }
+        .status-SETTLED          { background: #1a4d2e; color: #56d364; border: 1px solid #2ea04340; }
+        .status-REJECTED         { background: #3d1a1a; color: #f85149; border: 1px solid #da363340; }
+        .status-DUPLICATE_DROPPED{ background: #3d2f0a; color: #e3b341; border: 1px solid #bb800040; }
+
+        /* ── Activity log ── */
+        #log {
+            background: #010409; color: #7ee787; padding: 12px;
+            border-radius: 8px; border: 1px solid #30363d;
+            font-family: 'Consolas', 'Monaco', monospace; font-size: 11px;
+            max-height: 200px; overflow-y: auto; white-space: pre-wrap;
+            line-height: 1.6;
+        }
+        #log::-webkit-scrollbar { width: 4px; }
+        #log::-webkit-scrollbar-thumb { background: #30363d; border-radius: 2px; }
+
+        /* ── Cache info ── */
+        .cache-info {
+            margin-top: 10px; font-size: 11px; color: #6e7681;
+            padding: 6px 10px; background: #0d1117; border-radius: 6px;
+            border: 1px solid #21262d;
+        }
+
+        /* ── Empty state ── */
+        .empty { text-align: center; padding: 24px; color: #6e7681; font-size: 13px; }
+    </style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+    <div>
+        <div class="header-title">📡 MeshPay — Offline UPI Demo</div>
+        <div class="header-subtitle">Encrypted packets gossip phone-to-phone · Bridge settles when online</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:16px">
+        <span style="font-size:11px;background:#21262d;border:1px solid #30363d;padding:3px 9px;border-radius:6px;color:#8b949e">
+            ⚠️ H2 in-memory DB — resets on restart
+        </span>
+        <div class="last-updated">Auto-refresh every 3s · <span id="last-updated">—</span></div>
+    </div>
+</div>
+
+<div class="container">
+
+    <!-- Demo controls -->
+    <div class="controls">
+        <div class="controls-title">🎬 Demo Walkthrough</div>
+
+        <div class="step">
+            <div class="step-num">1</div>
+            <div class="step-content">
+                <div class="step-label">Compose &amp; Encrypt Payment</div>
+                <div class="step-desc">Simulates a sender phone encrypting a payment with RSA-OAEP + AES-256-GCM and injecting the packet into the mesh. No backend call yet.</div>
+                <div class="step-controls">
+                    <select id="senderVpa">
+                        <option>alice@demo</option>
+                        <option>bob@demo</option>
+                        <option>carol@demo</option>
+                        <option>dave@demo</option>
+                    </select>
+                    <span style="color:#8b949e">→</span>
+                    <select id="receiverVpa">
+                        <option>bob@demo</option>
+                        <option>carol@demo</option>
+                        <option>alice@demo</option>
+                        <option>dave@demo</option>
+                    </select>
+                    ₹<input type="number" id="amount" value="500" min="1" max="100000" style="width:90px" title="Min ₹1 · Max ₹1,00,000">
+                    PIN <input type="password" id="pin" value="1234" style="width:70px" maxlength="6" placeholder="1234">
+                    <button class="btn-green" onclick="sendPacket()">📤 Inject into Mesh</button>
+                    <span id="send-error" style="color:#f85149;font-size:11px"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="step">
+            <div class="step-num">2</div>
+            <div class="step-content">
+                <div class="step-label">Gossip Round — Peer-to-Peer Relay</div>
+                <div class="step-desc">Propagates the encrypted packet across all virtual devices (phone-to-phone, like Bluetooth). Run multiple rounds to spread widely.</div>
+                <div class="step-controls">
+                    <button class="btn-blue" onclick="gossip()">🔄 Run Gossip Round</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="step">
+            <div class="step-num">3</div>
+            <div class="step-content">
+                <div class="step-label">Bridge Gets 4G — Settlement</div>
+                <div class="step-desc">Bridge node uploads packets to <code style="background:#21262d;padding:1px 5px;border-radius:3px;font-size:11px">/api/bridge/ingest</code> in parallel. Backend decrypts, checks freshness, settles exactly once.</div>
+                <div class="step-controls">
+                    <button class="btn-blue" onclick="flushBridges()">📡 Bridges Upload to Backend</button>
+                    <span style="font-size:11px;color:#8b949e">parallel upload · exercises idempotency</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="step" style="border-bottom:none;padding-bottom:0">
+            <div class="step-num" style="background:#6e7681">↺</div>
+            <div class="step-content">
+                <div class="step-label">Reset</div>
+                <div class="step-desc">Clears all mesh packets and the idempotency cache to start a fresh demo.</div>
+                <div class="step-controls">
+                    <button class="btn-red" onclick="resetMesh()">🗑 Reset Mesh + Cache</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mesh + Balances -->
+    <div class="grid grid-2" style="margin-bottom:16px">
+        <div class="card">
+            <div class="card-title">📱 Mesh Devices</div>
+            <div id="devices"><div class="empty">Loading...</div></div>
+            <div class="cache-info" id="cacheInfo">Idempotency cache: — hashes</div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">🏦 Account Balances</div>
+            <table id="accounts-table">
+                <thead><tr><th>VPA</th><th>Holder</th><th>Balance</th></tr></thead>
+                <tbody><tr><td colspan="3" class="empty">Loading...</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Transaction Ledger -->
+    <div class="card" style="margin-bottom:16px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+            <div class="card-title" style="margin-bottom:0">📜 Transaction Ledger</div>
+            <div style="display:flex;align-items:center;gap:8px">
+                <span style="font-size:11px;color:#8b949e">Filter by VPA:</span>
+                <select id="txVpaFilter" onchange="refresh()" style="font-size:11px;padding:3px 7px">
+                    <option value="">All</option>
+                    <option value="alice@demo">alice@demo</option>
+                    <option value="bob@demo">bob@demo</option>
+                    <option value="carol@demo">carol@demo</option>
+                    <option value="dave@demo">dave@demo</option>
+                </select>
+            </div>
+        </div>
+        <table id="tx-table">
+            <thead><tr>
+                <th>#</th><th>From</th><th>To</th><th>Amount</th>
+                <th>Status</th><th>Reason</th><th>Bridge Node</th><th>Hops</th><th>Proof of Offline Trail</th><th>Settled At</th>
+            </tr></thead>
+            <tbody><tr><td colspan="10" class="empty">No transactions yet — run the demo flow above</td></tr></tbody>
+        </table>
+    </div>
+
+    <!-- Activity Log -->
+    <div class="card">
+        <div class="card-title">🪵 Activity Log</div>
+        <div id="log">Waiting for activity...</div>
+    </div>
+
+</div><!-- /container -->
+
+<script>
+function log(msg) {
+    const el = document.getElementById('log');
+    if (el.textContent === 'Waiting for activity...') el.textContent = '';
+    el.textContent = '[' + new Date().toLocaleTimeString() + '] ' + msg + '\n' + el.textContent;
+}
+
+async function refresh() {
+    try {
+        // Mesh state
+        const m = await fetch('/api/mesh/state').then(r => r.json());
+        const devicesDiv = document.getElementById('devices');
+        devicesDiv.innerHTML = m.devices.map(d => `
+            <div class="device ${d.hasInternet ? 'bridge' : ''}">
+                <div class="device-left">
+                    <div class="device-dot ${d.hasInternet ? 'dot-online' : 'dot-offline'}"></div>
+                    <div>
+                        <div class="device-name">${d.deviceId}</div>
+                        <div class="device-packets">${d.packetCount} packet(s) held</div>
+                    </div>
+                </div>
+                <div class="device-right">
+                    <span class="badge ${d.hasInternet ? 'badge-online' : 'badge-offline'}">
+                        ${d.hasInternet ? '🌐 4G' : '🚫 OFFLINE'}
+                    </span>
+                    <div style="margin-top:4px">
+                        ${d.packetIds.map(id => `<span class="packet-id">${id}</span>`).join('')}
+                    </div>
+                </div>
+            </div>
+        `).join('');
+        document.getElementById('cacheInfo').textContent =
+            `Idempotency cache: ${m.idempotencyCacheSize} hash(es)`;
+
+        // Accounts
+        const accs = await fetch('/api/accounts').then(r => r.json());
+        document.querySelector('#accounts-table tbody').innerHTML = accs.length
+            ? accs.map(a => `
+                <tr>
+                    <td class="vpa">${a.vpa}</td>
+                    <td>${a.holderName}</td>
+                    <td class="balance">₹${parseFloat(a.balance).toFixed(2)}</td>
+                </tr>`).join('')
+            : '<tr><td colspan="3" class="empty">No accounts</td></tr>';
+
+        // Transactions
+        const selectedVpa = document.getElementById('txVpaFilter').value;
+        const txUrl = selectedVpa ? `/api/transactions?vpa=${encodeURIComponent(selectedVpa)}` : '/api/transactions';
+        const txs = await fetch(txUrl).then(r => r.json());
+        document.querySelector('#tx-table tbody').innerHTML = txs.length
+            ? txs.map(t => {
+                const trail = (t.hopTrail || '')
+                    .split(' → ')
+                    .filter(h => h)
+                    .map(h => {
+                        const [dev, status] = h.split('|');
+                        const online = status === 'ONLINE';
+                        return `<span style="display:inline-block;margin:1px 2px;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:700;
+                            background:${online ? '#1a4d2e' : '#21262d'};color:${online ? '#56d364' : '#8b949e'};
+                            border:1px solid ${online ? '#2ea04340' : '#30363d'}">
+                            ${online ? '🌐' : '🚫'} ${dev}</span>`;
+                    }).join('<span style="color:#6e7681;font-size:10px"> →</span>');
+                const reason = t.rejectionReason
+                    ? `<span style="font-size:10px;padding:2px 6px;border-radius:8px;background:#3d1a1a;color:#f85149;border:1px solid #da363340">${t.rejectionReason}</span>`
+                    : '<span style="color:#6e7681;font-size:10px">—</span>';
+                return `
+                <tr>
+                    <td style="color:#8b949e">#${t.id}</td>
+                    <td class="vpa">${t.senderVpa}</td>
+                    <td class="vpa">${t.receiverVpa}</td>
+                    <td class="balance">₹${parseFloat(t.amount).toFixed(2)}</td>
+                    <td><span class="status status-${t.status}">${t.status.replace('_',' ')}</span></td>
+                    <td>${reason}</td>
+                    <td style="font-size:11px;color:#8b949e">${t.bridgeNodeId}</td>
+                    <td style="text-align:center">${t.hopCount}</td>
+                    <td style="max-width:320px">${trail || '<span style="color:#6e7681;font-size:11px">no trail</span>'}</td>
+                    <td style="font-size:11px;color:#8b949e">${new Date(t.settledAt).toLocaleTimeString()}</td>
+                </tr>`;
+            }).join('')
+            : `<tr><td colspan="10" class="empty">No transactions${selectedVpa ? ' for ' + selectedVpa : ''}</td></tr>`;
+
+        document.getElementById('last-updated').textContent = new Date().toLocaleTimeString();
+    } catch (e) {
+        console.error('Refresh error:', e);
+        document.getElementById('last-updated').textContent = '⚠️ ' + (e.message || 'fetch error');
+    }
+}
+
+async function sendPacket() {
+    const errEl = document.getElementById('send-error');
+    errEl.textContent = '';
+
+    // ── Client-side validation ──
+    const sender   = document.getElementById('senderVpa').value;
+    const receiver = document.getElementById('receiverVpa').value;
+    const amount   = parseFloat(document.getElementById('amount').value);
+    const pin      = document.getElementById('pin').value;
+
+    if (sender === receiver) {
+        errEl.textContent = '❌ Sender and receiver must be different'; return;
+    }
+    if (!pin || pin.length < 4) {
+        errEl.textContent = '❌ PIN must be at least 4 digits'; return;
+    }
+    if (isNaN(amount) || amount < 1) {
+        errEl.textContent = '❌ Minimum amount is ₹1'; return;
+    }
+    if (amount > 100000) {
+        errEl.textContent = '❌ Maximum amount is ₹1,00,000'; return;
+    }
+
+    // Map VPA → device name (each account has a named phone in the mesh)
+    const vpaToDevice = {
+        'alice@demo': 'phone-alice',
+        'bob@demo':   'phone-bob',
+        'carol@demo': 'phone-carol',
+        'dave@demo':  'phone-dave'
+    };
+
+    const body = {
+        senderVpa:   sender,
+        receiverVpa: receiver,
+        amount:      amount,
+        pin:         pin,
+        ttl:         5,
+        startDevice: vpaToDevice[sender] || 'phone-alice'
+    };
+    try {
+        const resp = await fetch('/api/demo/send', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(body)
+        });
+        if (!resp.ok) {
+            const err = await resp.json().catch(() => ({}));
+            errEl.textContent = '❌ ' + (err.message || err.error || 'Server error ' + resp.status);
+            return;
+        }
+        const r = await resp.json();
+        log(`📤 Packet ${r.packetId.substring(0,8)}… injected at ${r.injectedAt} (TTL ${r.ttl})`);
+        log(`   ciphertext preview: ${r.ciphertextPreview}`);
+        refresh();
+    } catch (e) {
+        errEl.textContent = '❌ Network error: ' + e.message;
+    }
+}
+
+async function gossip() {
+    const r = await fetch('/api/mesh/gossip', {method: 'POST'}).then(r => r.json());
+    log(`🔄 Gossip round: ${r.transfers} transfer(s) — ${JSON.stringify(r.deviceCounts)}`);
+    refresh();
+}
+
+async function flushBridges() {
+    const r = await fetch('/api/mesh/flush', {method: 'POST'}).then(r => r.json());
+    log(`📡 Bridge flush: ${r.uploadsAttempted} upload(s) attempted`);
+    r.results.forEach(res => {
+        log(`   ${res.bridgeNode} → ${res.outcome}${res.reason ? ' (' + res.reason + ')' : ''}`);
+    });
+    refresh();
+}
+
+async function resetMesh() {
+    await fetch('/api/mesh/reset', {method: 'POST'});
+    log('🗑 Mesh + idempotency cache cleared');
+    refresh();
+}
+
+refresh();
+setInterval(refresh, 3000);
+</script>
+</body>
+</html>
