@@ -1,3 +1,3 @@
 @echo off
-cd /d "c:\Users\leela akash\OneDrive\Projects\MeshPay\MeshPay-main"
+cd /d "%~dp0"
 call mvnw.cmd spring-boot:run

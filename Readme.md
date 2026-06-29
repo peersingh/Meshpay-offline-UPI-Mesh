@@ -111,8 +111,8 @@ A malicious relay could rewrite `packetId`. But the ciphertext is authenticated 
 
 ```bash
 # Clone
-git clone https://github.com/leelaakash/MeshPay.git
-cd MeshPay/MeshPay-main
+git clone https://github.com/peersingh/Meshpay-offline-UPI-Mesh.git
+cd Meshpay-offline-UPI-Mesh
 
 # Run (downloads dependencies on first run ~2 min)
 ./mvnw spring-boot:run
